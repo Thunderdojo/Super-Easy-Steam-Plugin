@@ -1,0 +1,36 @@
+# Unreal build output and generated IDE state
+Binaries/
+Intermediate/
+Saved/
+DerivedDataCache/
+.vs/
+.idea/
+*.sln
+*.vcxproj*
+*.pdb
+*.obj
+*.o
+
+# Local Valve SDK, example project, standalone header trees and redistributables
+[Tt]hird[Pp]arty/[Ss]teamworks/
+[Ss][Dd][Kk]/
+[Ss]teamworks[Ss][Dd][Kk]*/
+[Ss]teamworks[Ee]xample/
+[Ss]pace[Ww]ar/
+[Pp]ublic/[Ss]team/
+redistributable_bin/
+SESFallback/
+steam_appid.txt
+*.dll
+*.lib
+*.so
+*.so.*
+*.dylib
+*.exe
+*.a
+
+# Local archives, including sdk.zip
+*.[Zz][Ii][Pp]
+*.7z
+*.rar
+*.tar.gz

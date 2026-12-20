@@ -1,0 +1,52 @@
+{
+  "FileVersion": 3,
+  "Version": 30,
+  "VersionName": "0.2.0-rc2",
+  "FriendlyName": "Super Easy Steam Plugin",
+  "Description": "Steam lobbies, SDR gameplay relay, optional dedicated server registration and IP, friends, achievements, leaderboards, DLC and voice for Win64.",
+  "Category": "Online",
+  "CreatedBy": "Are \"Thunder\" Kristiansen",
+  "CanContainContent": false,
+  "IsBetaVersion": true,
+  "Installed": false,
+  "Modules": [
+    {
+      "Name": "SuperEasySteamPlugin",
+      "Type": "Runtime",
+      "LoadingPhase": "Default",
+      "PlatformAllowList": [
+        "Win64"
+      ]
+    }
+  ],
+  "Plugins": [
+    {
+      "Name": "OnlineSubsystem",
+      "Enabled": true
+    },
+    {
+      "Name": "OnlineSubsystemUtils",
+      "Enabled": true
+    },
+    {
+      "Name": "OnlineSubsystemNull",
+      "Enabled": true
+    },
+    {
+      "Name": "OnlineSubsystemSteam",
+      "Enabled": false
+    },
+    {
+      "Name": "SteamSockets",
+      "Enabled": false
+    },
+    {
+      "Name": "SteamShared",
+      "Enabled": false
+    }
+  ],
+  "EngineVersion": "5.7.0",
+  "SupportedTargetPlatforms": [
+    "Win64"
+  ]
+}
