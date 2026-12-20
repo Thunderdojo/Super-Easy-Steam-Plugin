@@ -23,9 +23,9 @@ Follow the [setup and upgrade guide](README_SETUP.md) to configure the AppID, ga
 
 [Blueprint quick start](Docs/QuickStart.md) · [Dedicated servers](Docs/DedicatedServers.md) · [Multiplayer test plan](Docs/TestPlan.md)
 
-## What’s working so far
+## UE 5.9 test status
 
-RC2 has compiled in an Unreal Engine 5.7 project on Windows, and Steam initialization has been checked in-game. The transport core passed 10,000 local UDP round trips using a simulated Steam connection. It also compiled and linked against Steamworks SDK 1.60 on Linux.
+The Win64 build and Steam startup checks for UE 5.9 are pending. The transport core passed 10,000 local UDP round trips using a simulated Steam connection. It also compiled and linked against Steamworks SDK 1.60 on Linux.
 
 **Still to verify** — live Steam Relay connections between separate networks, Unreal replication and travel over the relay, dedicated server joins, and voice chat between players.
 
