@@ -27,7 +27,7 @@ Keep the firewall enabled. Steam needs outbound connectivity. Corporate filters 
 
 ## Candidate status
 
-The SDK and Spacewar sources are excluded. The C++ transport has a Linux loopback test and a separate Steamworks 1.60 compile/link check. UE Win64 builds, real Steam traffic, replication and performance remain unverified. See Docs/TestPlan.md for scope. This source candidate is intended for private testing.
+The SDK and Spacewar sources are excluded. The C++ transport has a Linux loopback test and a separate Steamworks 1.60 compile/link check. RC2 compiled in a UE 5.7 Win64 project and passed an initial Steam startup check. Full packaging, live relay connections, replication and performance still need verification. See the [test plan](Docs/TestPlan.md).
 
 ## Source control
 

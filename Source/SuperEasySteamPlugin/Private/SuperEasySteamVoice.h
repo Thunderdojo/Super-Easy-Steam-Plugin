@@ -13,7 +13,8 @@ class FSESSteamVoiceCallbackListener;
  * Voice uses SteamUser's codec, SteamNetworkingMessages channel 1737, and
  * Unreal procedural PCM playback. It is off until explicitly enabled.
  *
- * (C) 2026 Are "Thunder" Kristiansen. All Rights Reserved.
+ * (C) 2026 Are "Thunder" Kristiansen.
+ * SPDX-License-Identifier: MIT
  */
 class FSuperEasySteamVoice
 {

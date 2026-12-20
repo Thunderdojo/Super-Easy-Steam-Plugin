@@ -1,3 +1,5 @@
+<img align="right" src="Resources/Icon128.png" width="96" height="96" alt="Super Easy Steam Plugin icon">
+
 # Super Easy Steam Plugin
 
 Build Steam multiplayer menus in Unreal Engine with Blueprint nodes for hosting, finding and joining games. Use the same nodes for local LAN sessions while developing, even when Steam is offline.
@@ -5,7 +7,21 @@ Build Steam multiplayer menus in Unreal Engine with Blueprint nodes for hosting,
 **Unreal Engine 5.7 · Windows 64-bit · C++ plugin with Blueprint support**
 
 > **Development preview · v0.2.0-rc2**  
-> This repository currently contains documentation only. The plugin source and binaries have not been published here yet.
+> Source available for testing. Build the plugin locally for your Unreal Engine installation.
+
+## Install from source
+
+Close Unreal Editor. From the root of your C++ project, run
+
+```sh
+git clone https://github.com/Thunderdojo/Super-Easy-Steam-Plugin.git Plugins/SuperEasySteamPlugin
+```
+
+If you downloaded a ZIP, rename the extracted folder to `SuperEasySteamPlugin`. The descriptor should be at `Plugins/SuperEasySteamPlugin/SuperEasySteamPlugin.uplugin`.
+
+Follow the [setup and upgrade guide](README_SETUP.md) to configure the AppID, game name and plugins before rebuilding your Editor target.
+
+[Blueprint quick start](Docs/QuickStart.md) · [Dedicated servers](Docs/DedicatedServers.md) · [Multiplayer test plan](Docs/TestPlan.md)
 
 ## What’s working so far
 
@@ -27,7 +43,7 @@ RC2 has compiled in an Unreal Engine 5.7 project on Windows, and Steam initializ
 
 ## First multiplayer test
 
-Once you have the plugin source installed, use two PCs with separate Steam accounts. Both players need the same game build, Steam AppID and `GameName`. AppID `480` is shared by many developers, so pick a distinctive game name for your tests.
+Use two PCs with separate Steam accounts. Both players need the same game build, Steam AppID and `GameName`. AppID `480` is shared by many developers, so pick a distinctive game name for your tests.
 
 1. **Host** — Call `Create Steam Session`. On success, call `Open Level` with your gameplay map and set **Options** to `listen`.
 2. **Find** — On the second PC, call `Find Steam Sessions`. Start with **Distance** set to **Worldwide** and display the returned server names.
@@ -61,6 +77,10 @@ For dedicated servers, joining by SteamID skips the public server browser. Brows
 - Enable `OnlineSubsystem`, `OnlineSubsystemUtils` and `OnlineSubsystemNull`. Disable `OnlineSubsystemSteam`, `SteamSockets` and `SteamShared` for this configuration.
 
 The Steamworks SDK, Valve’s Spacewar example and Unreal Engine source are excluded from this repository.
+
+## License
+
+The original plugin code and documentation are available under the [MIT License](LICENSE). Unreal Engine and Steamworks have separate terms. See [third-party notices](THIRD_PARTY_NOTICES.md).
 
 ---
 

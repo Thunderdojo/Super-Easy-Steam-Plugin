@@ -1,4 +1,5 @@
-// (C) 2026 Are "Thunder" Kristiansen. All Rights Reserved.
+// (C) 2026 Are "Thunder" Kristiansen.
+// SPDX-License-Identifier: MIT
 #include "SuperEasySteamRuntime.h"
 #include "Misc/ConfigCacheIni.h"
 #include "Misc/CoreMisc.h"

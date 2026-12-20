@@ -1,4 +1,5 @@
-// (C) 2026 Are "Thunder" Kristiansen. All Rights Reserved.
+// (C) 2026 Are "Thunder" Kristiansen.
+// SPDX-License-Identifier: MIT
 #include "SESDedicatedGameServer.h"
 #include "SuperEasySteamRuntime.h"
 THIRD_PARTY_INCLUDES_START
