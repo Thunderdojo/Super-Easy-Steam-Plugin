@@ -1,4 +1,3 @@
-// (C) 2026 Are "Thunder" Kristiansen.
 // SPDX-License-Identifier: MIT
 #pragma once
 
@@ -41,7 +40,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FSESOnSteamVoiceSpeakingChanged, co
 /**
  * Blueprint-first Steam helper built on the Steamworks API.
  * Initializes Steamworks directly from the SDK. Does not use OnlineSubsystemSteam.
- * Steam lobbies are discovery/invite services; actual UE networking requires a compatible NetDriver.
+ * Lobbies handle discovery and invites. The relay connects Steam peers to Unreal's IP driver.
  */
 UCLASS()
 class SUPEREASYSTEAMPLUGIN_API USuperEasySteamSubsystem : public UGameInstanceSubsystem
@@ -56,18 +55,22 @@ public:
     // Steam status / user
     // ---------------------------------------------------------------------
 
+    /** Checks whether the Steam client interfaces are usable. For online matchmaking, check Is Steam Logged On. */
     UFUNCTION(BlueprintPure, Category="Super Easy Steam|Steam")
     bool IsSteamAvailable() const;
 
+    /** Same check as Is Steam Available. If false, bind On Steam Ready to wait for client initialization. */
     UFUNCTION(BlueprintPure, Category="Super Easy Steam|Steam")
     bool IsSteamReady() const { return IsSteamAvailable(); }
 
+    /** Checks both API readiness and the local user's Steam network login. Use this when choosing Steam or LAN. */
     UFUNCTION(BlueprintPure, Category="Super Easy Steam|Steam")
     bool IsSteamLoggedOn() const;
 
     UFUNCTION(BlueprintPure, Category="Super Easy Steam|Steam")
     int32 GetSteamAppId() const;
 
+    /** Returns the latest client startup diagnostic. Use relay status separately to diagnose an active connection. */
     UFUNCTION(BlueprintPure, Category="Super Easy Steam|Steam")
     FString GetSteamInitializationError() const;
 
@@ -88,6 +91,7 @@ public:
     UFUNCTION(BlueprintCallable, Category="Super Easy Steam|Steam")
     UTexture2D* GetLocalSteamAvatar(ESESSteamAvatarSize Size = ESESSteamAvatarSize::Medium);
 
+    /** Returns a cached or newly loaded avatar. Show a placeholder when null and listen for On Avatar Ready with the matching ID and size. */
     UFUNCTION(BlueprintCallable, Category="Super Easy Steam|Steam")
     UTexture2D* GetSteamAvatarById(const FString& SteamId, ESESSteamAvatarSize Size = ESESSteamAvatarSize::Medium);
 
@@ -141,6 +145,7 @@ public:
     UFUNCTION(BlueprintCallable, Category="Super Easy Steam|Dedicated Servers")
     bool JoinDedicatedSteamRelay(const FString& ServerSteamId, APlayerController* PlayerController = nullptr);
 
+    /** Diagnostic text for the local relay. Peer counts include pending connections. Verify game login separately. */
     UFUNCTION(BlueprintPure, Category="Super Easy Steam|Networking")
     FString GetSteamRelayStatus() const;
 
@@ -148,6 +153,7 @@ public:
     UFUNCTION(BlueprintCallable, Category="Super Easy Steam|Dedicated Servers")
     void UseSteamLobbyTransport();
 
+    /** Releases session membership and stops the relay. Use Disconnect Steam Session to leave the current game world too. */
     UFUNCTION(BlueprintCallable, Category="Super Easy Steam|Sessions")
     void LeaveSteamSession();
 
@@ -159,6 +165,7 @@ public:
     UFUNCTION(BlueprintCallable, Category="Super Easy Steam|Sessions", meta=(AdvancedDisplay="PlayerController,MainMenuLevel"))
     bool DisconnectSteamSession(APlayerController* PlayerController = nullptr, FName MainMenuLevel = NAME_None);
 
+    /** Reports tracked session membership, including LAN. A player can be in a lobby before a map is loaded. */
     UFUNCTION(BlueprintPure, Category="Super Easy Steam|Sessions")
     bool IsInSteamSession() const;
 
@@ -171,9 +178,11 @@ public:
     UFUNCTION(BlueprintCallable, Category="Super Easy Steam|Sessions")
     bool UpdateHostedServerName(const FString& NewServerName);
 
+    /** Changes the map name advertised in the Steam lobby. Use server travel to move players to another map. */
     UFUNCTION(BlueprintCallable, Category="Super Easy Steam|Sessions")
     bool UpdateHostedMapName(const FString& NewMapName);
 
+    /** Changes the Steam lobby member limit. Configure game capacity and the relay peer limit separately. */
     UFUNCTION(BlueprintCallable, Category="Super Easy Steam|Sessions")
     bool UpdateHostedMaxPlayers(int32 NewMaxPlayers);
 
@@ -183,6 +192,7 @@ public:
     UFUNCTION(BlueprintCallable, Category="Super Easy Steam|Friends")
     bool OpenSteamInviteOverlay();
 
+    /** Disable before handling On Invite Accepted yourself to avoid starting a second join. */
     UFUNCTION(BlueprintCallable, Category="Super Easy Steam|Friends")
     void SetAutoJoinAcceptedInvites(bool bEnabled);
 
@@ -227,6 +237,7 @@ public:
     UFUNCTION(BlueprintCallable, Category="Super Easy Steam|Voice")
     void SetSteamVoicePlayerActor(const FString& SteamId, AActor* SourceActor);
 
+    /** Silences a remote speaker on this machine. The host continues forwarding their audio to other listeners. */
     UFUNCTION(BlueprintCallable, Category="Super Easy Steam|Voice")
     bool MuteSteamVoicePlayer(const FString& SteamId, bool bMute);
 
@@ -249,11 +260,13 @@ public:
         ESESLeaderboardSortMethod SortMethod = ESESLeaderboardSortMethod::Descending,
         ESESLeaderboardDisplayType DisplayType = ESESLeaderboardDisplayType::Numeric);
 
+    /** Requests entries and reports them through On Leaderboard Read. Use ranks for Global Top and offsets around zero for Global Around User. */
     UFUNCTION(BlueprintCallable, Category="Super Easy Steam|Leaderboards")
     bool GetSteamLeaderboard(const FString& LeaderboardName,
         ESESLeaderboardRequestType RequestType = ESESLeaderboardRequestType::GlobalTop,
         int32 RangeStart = 1, int32 RangeEnd = 10);
 
+    /** Submits a score with up to 64 integer details. Wait for On Leaderboard Score Uploaded before submitting another score. */
     UFUNCTION(BlueprintCallable, Category="Super Easy Steam|Leaderboards")
     bool UploadSteamLeaderboardScore(const FString& LeaderboardName, int32 Score,
         ESESLeaderboardUploadMethod UploadMethod,
@@ -263,9 +276,11 @@ public:
     // Achievements / stats - direct ISteamUserStats
     // ---------------------------------------------------------------------
 
+    /** Requests current user stats from Steam. Rebuild the achievement list when On Achievements Read fires. */
     UFUNCTION(BlueprintCallable, Category="Super Easy Steam|Achievements")
     bool RefreshSteamAchievements();
 
+    /** Reads the current local Steam data. Icons can arrive later through On Achievement Icon Ready. */
     UFUNCTION(BlueprintCallable, Category="Super Easy Steam|Achievements")
     TArray<FSESSteamAchievementInfo> GetCachedSteamAchievements();
 
@@ -291,6 +306,7 @@ public:
     UFUNCTION(BlueprintCallable, Category="Super Easy Steam|Stats")
     bool SetSteamStatFloat(const FString& StatApiName, float Value, bool bStoreImmediately = false);
 
+    /** Requests storage of pending changes. Listen for On Stats Stored to learn whether Steam accepted the update. */
     UFUNCTION(BlueprintCallable, Category="Super Easy Steam|Stats")
     bool StoreSteamStats();
 
@@ -343,6 +359,7 @@ public:
     // Events
     // ---------------------------------------------------------------------
 
+    /** Fires once per subsystem when the client interfaces become ready. Check Is Steam Ready first if binding after startup. */
     UPROPERTY(BlueprintAssignable, Category="Super Easy Steam|Steam")
     FSESOnSteamReady OnSteamReady;
 
@@ -352,6 +369,7 @@ public:
     UPROPERTY(BlueprintAssignable, Category="Super Easy Steam|Sessions")
     FSESOnSessionsFound OnSessionsFound;
 
+    /** Session result. Travel and the Unreal login handshake can still fail after this event. */
     UPROPERTY(BlueprintAssignable, Category="Super Easy Steam|Sessions")
     FSESOnSessionJoined OnSessionJoined;
 
@@ -367,6 +385,7 @@ public:
     UPROPERTY(BlueprintAssignable, Category="Super Easy Steam|Sessions")
     FSESOnCurrentSessionUpdated OnCurrentSessionUpdated;
 
+    /** Match Steam ID and requested size before assigning an image to a recycled list row. */
     UPROPERTY(BlueprintAssignable, Category="Super Easy Steam|Steam")
     FSESOnAvatarReady OnAvatarReady;
 

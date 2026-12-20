@@ -1,4 +1,3 @@
-// (C) 2026 Are "Thunder" Kristiansen.
 // SPDX-License-Identifier: MIT
 #pragma once
 
@@ -26,6 +25,7 @@ enum class ESESSteamLobbyDistance : uint8
     Worldwide  UMETA(DisplayName="Worldwide (any region)")
 };
 
+/** Identifies how to join a search result. Keep existing entries in order for saved Blueprint assets. */
 UENUM(BlueprintType)
 enum class ESESSessionBackend : uint8
 {
@@ -56,6 +56,7 @@ enum class ESESFriendState : uint8
     Unknown
 };
 
+/** Selects how Steam interprets the range. Friends ignores the bounds and Global Around User uses relative positions. */
 UENUM(BlueprintType)
 enum class ESESLeaderboardRequestType : uint8
 {
@@ -102,6 +103,7 @@ enum class ESESSteamVoiceChannel : uint8
     Proximity UMETA(DisplayName="Proximity (3D)")
 };
 
+/** Pass the entire result from Find to Join. Display names alone cannot identify the server or its transport. */
 USTRUCT(BlueprintType)
 struct SUPEREASYSTEAMPLUGIN_API FSESSteamServerInfo
 {
@@ -141,6 +143,7 @@ struct SUPEREASYSTEAMPLUGIN_API FSESSteamServerInfo
     UPROPERTY(BlueprintReadOnly, Category="Super Easy Steam")
     bool bOwnedByLocalUser = false;
 
+    /** A negative value means no latency measurement is available. Display an unknown value instead of zero. */
     UPROPERTY(BlueprintReadOnly, Category="Super Easy Steam")
     int32 PingInMs = -1;
 
@@ -153,11 +156,12 @@ struct SUPEREASYSTEAMPLUGIN_API FSESSteamServerInfo
     UPROPERTY(BlueprintReadOnly, Category="Super Easy Steam")
     ESESSessionBackend Backend = ESESSessionBackend::SteamLobby;
 
-    // Internal lookup key used when the result came from Unreal's session interface.
+    /** Local key into the latest Unreal search. Discard previous rows when starting another search. */
     UPROPERTY(BlueprintReadOnly, Category="Super Easy Steam")
     int32 SearchResultId = INDEX_NONE;
 };
 
+/** Snapshot of a Steam friend. Use the Steam ID as the stable key even when the player changes their name. */
 USTRUCT(BlueprintType)
 struct SUPEREASYSTEAMPLUGIN_API FSESSteamFriendInfo
 {
@@ -182,6 +186,7 @@ struct SUPEREASYSTEAMPLUGIN_API FSESSteamFriendInfo
     UTexture2D* Avatar = nullptr;
 };
 
+/** One score and its optional game-defined detail columns. Use Global Rank when showing a partial page. */
 USTRUCT(BlueprintType)
 struct SUPEREASYSTEAMPLUGIN_API FSESLeaderboardEntry
 {
@@ -206,6 +211,7 @@ struct SUPEREASYSTEAMPLUGIN_API FSESLeaderboardEntry
     TArray<int32> Details;
 };
 
+/** Use ApiName for Steam calls and the localized display fields for the UI. */
 USTRUCT(BlueprintType)
 struct SUPEREASYSTEAMPLUGIN_API FSESSteamAchievementInfo
 {

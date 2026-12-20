@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 #pragma once
 
 #include "CoreMinimal.h"
@@ -12,9 +13,6 @@ class FSESSteamVoiceCallbackListener;
  * Optional voice layer, deliberately independent from the gameplay relay.
  * Voice uses SteamUser's codec, SteamNetworkingMessages channel 1737, and
  * Unreal procedural PCM playback. It is off until explicitly enabled.
- *
- * (C) 2026 Are "Thunder" Kristiansen.
- * SPDX-License-Identifier: MIT
  */
 class FSuperEasySteamVoice
 {
@@ -53,6 +51,8 @@ private:
     uint32 NextSequence = 1;
 
     TUniquePtr<FSESSteamVoiceCallbackListener> Callbacks;
+    // Actor references expire on death or travel. Rebind a replacement pawn by SteamID.
+    // The subsystem owns the corresponding sound waves and components for GC.
     TMap<FString, TWeakObjectPtr<AActor>> SourceActors;
     TSet<FString> MutedPlayers;
     TMap<FString, double> LastAudioTime;

@@ -1,4 +1,3 @@
-// (C) 2026 Are "Thunder" Kristiansen.
 // SPDX-License-Identifier: MIT
 #include "SuperEasySteamSessionAsync.h"
 
@@ -19,6 +18,9 @@ namespace
     }
 }
 
+// All three nodes follow the same lifetime. The factory stores the inputs and
+// registers the proxy with the GameInstance. Activate runs after Blueprint has
+// bound its outputs. Finish removes delegates before releasing the proxy.
 USESCreateSteamSessionProxy* USESCreateSteamSessionProxy::CreateSteamSession(
     APlayerController* InPlayerController,
     int32 InPublicConnections,
@@ -53,6 +55,8 @@ void USESCreateSteamSessionProxy::Activate()
     Subsystem->OnSessionHosted.AddDynamic(this, &USESCreateSteamSessionProxy::HandleHosted);
 
     // LAN and non-lobby paths do not need the direct Steamworks API to be ready.
+    // LAN and explicit Unreal sessions can start offline. A Steam lobby request waits
+    // for readiness with no automatic timeout or switch to LAN.
     if (bUseLAN || !bUseLobbiesIfAvailable || Subsystem->IsSteamReady())
     {
         StartOperation();
@@ -70,6 +74,8 @@ void USESCreateSteamSessionProxy::StartOperation()
         return;
     }
     Subsystem->OnSteamReady.RemoveDynamic(this, &USESCreateSteamSessionProxy::HandleSteamReady);
+    // The subsystem can broadcast failure before returning false. In that case the
+    // handler already called Finish. The guard prevents a second failure output.
     if (!Subsystem->CreateSession(PlayerController, PublicConnections, bUseLAN, bUseLobbiesIfAvailable, ServerName, MapName) && !bFinished)
     {
         Finish(false);
@@ -134,6 +140,8 @@ USESFindSteamSessionsProxy* USESFindSteamSessionsProxy::FindSteamSessions(
     return Proxy;
 }
 
+// The delegate is shared by all Find proxies on this GameInstance. Avoid overlapping
+// searches unless you also add a request ID to associate results with their caller.
 void USESFindSteamSessionsProxy::Activate()
 {
     Subsystem = ResolveSubsystem(PlayerController);
@@ -229,6 +237,8 @@ void USESJoinSteamSessionProxy::Activate()
     }
 
     Subsystem->OnSessionJoined.AddDynamic(this, &USESJoinSteamSessionProxy::HandleJoined);
+    // Only Steam lobby joins wait for OnSteamReady here. Dedicated joins check
+    // availability in their own path and can fail immediately. LAN needs no Steam login.
     if (SearchResult.Backend != ESESSessionBackend::SteamLobby || Subsystem->IsSteamReady())
     {
         StartOperation();

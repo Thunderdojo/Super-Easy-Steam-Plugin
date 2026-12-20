@@ -1,4 +1,4 @@
-// Copyright (C) 2026 Are "Thunder" Kristiansen
+// SPDX-License-Identifier: MIT
 #include "SESRelay.h"
 #include "Engine/NetDriver.h"
 #include "Engine/World.h"
@@ -17,6 +17,9 @@ THIRD_PARTY_INCLUDES_END
 
 DEFINE_LOG_CATEGORY_STATIC(LogSESRelay, Log, All);
 
+// Use the callback registry for the API that owns the socket. The server and client
+// pumps are separate. Members are destroyed in reverse order, so both callback
+// objects go away before Link closes its sockets.
 struct FSESRelay::FState
 {
     ses::Relay Link;
@@ -37,6 +40,9 @@ struct FSESRelay::FState
     bool Allow(uint64 Id) const
     {
         if (!Id || !CSteamID(Id).BIndividualAccount()) return false;
+        // A dedicated server has no lobby roster. This permits individual Steam accounts
+        // subject to the peer limit. Add game-specific admission checks here if needed.
+        // Steam ticket verification would require a separate authentication exchange.
         if (Dedicated) return true;
         auto* Match = SteamMatchmaking();
         if (!Lobby || !Match) return false;
@@ -73,6 +79,8 @@ bool FSESRelay::Active() const { return State && State->Link.active(); }
 FString FSESRelay::Status() const
 {
     if (!State) return TEXT("Idle");
+    // Availability describes Steam's relay network. Peer count includes handshakes.
+    // The counters measure forwarded datagrams, not successful Unreal logins.
     const auto& Link = State->Link;
     const auto* Label = Link.hosting() ? TEXT("listener") : TEXT("client");
     int32 Availability = 0;
@@ -120,6 +128,8 @@ bool FSESRelay::Tick(UWorld* World, float Seconds)
     {
         if (UNetDriver* Driver = World->GetNetDriver())
         {
+            // Read the actual bound port instead of assuming 7777. The driver can bind
+            // a different port after a collision or a map change.
             auto Addr = Driver->GetLocalAddr();
             if (Addr.IsValid() && Addr->GetPort() > 0 && Addr->GetPort() <= 65535)
                 Port = static_cast<uint16>(Addr->GetPort());
@@ -129,6 +139,8 @@ bool FSESRelay::Tick(UWorld* World, float Seconds)
     if (State->Lobby && State->Age >= 2.f)
     {
         State->Age = 0.f;
+        // Recheck membership after admission so a player who left the lobby cannot
+        // keep forwarding indefinitely. Avoid scanning the roster for each packet.
         State->Link.prune([this](uint64 Id) { return State->Allow(Id); });
     }
     State->Link.pump(Port);

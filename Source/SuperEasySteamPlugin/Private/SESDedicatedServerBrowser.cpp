@@ -1,4 +1,3 @@
-// (C) 2026 Are "Thunder" Kristiansen.
 // SPDX-License-Identifier: MIT
 #include "SESDedicatedServerBrowser.h"
 #include "SuperEasySteamSubsystem.h"
@@ -45,6 +44,8 @@ void FSESDedicatedServerBrowser::ServerResponded(HServerListRequest HRequest, in
     if (!AdvertisedGameDir.Equals(ExpectedDir, ESearchCase::IgnoreCase) &&
         !AdvertisedTags.Contains(ExpectedTag, ESearchCase::IgnoreCase)) return;
 
+    // Copy the fields needed by the UI now. Steam owns Item and its strings and
+    // may invalidate them when we release the request.
     FSESSteamServerInfo Entry;
     Entry.Backend = ESESSessionBackend::SteamDedicatedIP;
     Entry.bUsesLobbies = false;
@@ -59,6 +60,8 @@ void FSESDedicatedServerBrowser::ServerResponded(HServerListRequest HRequest, in
     Entry.ConnectAddress = UTF8_TO_TCHAR(Item->m_NetAdr.GetConnectionAddressString());
     TArray<FString> Tags;
     AdvertisedTags.ParseIntoArray(Tags, TEXT(","), true);
+    // A relay result needs a server identity even if the browser supplies an IP.
+    // Skip an invalid ID rather than silently switching the requested transport.
     if (Tags.Contains(TEXT("ses_sdr2")))
     {
         if (!Item->m_steamID.IsValid() || !Item->m_steamID.BGameServerAccount()) return;
@@ -71,6 +74,8 @@ void FSESDedicatedServerBrowser::ServerResponded(HServerListRequest HRequest, in
 
 void FSESDedicatedServerBrowser::ServerFailedToRespond(HServerListRequest, int) {}
 
+// A successful empty list lets the UI distinguish no matches from a failed
+// query. Defer release and the Blueprint event to Tick outside this callback.
 void FSESDedicatedServerBrowser::RefreshComplete(HServerListRequest HRequest, EMatchMakingServerResponse Response)
 {
     if (HRequest != Request) return;

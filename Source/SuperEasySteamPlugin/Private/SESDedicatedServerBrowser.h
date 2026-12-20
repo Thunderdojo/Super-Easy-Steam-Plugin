@@ -1,4 +1,3 @@
-// (C) 2026 Are "Thunder" Kristiansen.
 // SPDX-License-Identifier: MIT
 #pragma once
 
@@ -13,6 +12,9 @@ THIRD_PARTY_INCLUDES_END
 class USuperEasySteamSubsystem;
 
 #if WITH_SUPEREASY_STEAM
+// One Steam master-list request at a time. The response object must outlive
+// the request because Steam calls its virtual methods directly. Cancel before
+// the client API shuts down, including when the menu is closed mid-search.
 class FSESDedicatedServerBrowser final : public ISteamMatchmakingServerListResponse
 {
 public:

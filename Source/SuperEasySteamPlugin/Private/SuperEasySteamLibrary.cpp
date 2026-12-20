@@ -1,4 +1,3 @@
-// (C) 2026 Are "Thunder" Kristiansen.
 // SPDX-License-Identifier: MIT
 #include "SuperEasySteamLibrary.h"
 
@@ -14,6 +13,8 @@ USuperEasySteamSubsystem* USuperEasySteamLibrary::GetSuperEasySteam(const UObjec
         return nullptr;
     }
 
+    // Resolve through the caller so separate PIE worlds do not accidentally share
+    // the same session lists, voice objects or Blueprint delegates.
     UWorld* World = GEngine->GetWorldFromContextObject(WorldContextObject, EGetWorldErrorMode::ReturnNull);
     if (!World)
     {

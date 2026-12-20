@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // Separate test executable. No Valve libraries, no Unreal.
 #include <cassert>
 #include <cstdint>
@@ -39,6 +40,9 @@ struct SteamNetworkingMessage_t {
     int m_cbSize;
     void Release() { delete this; }
 };
+// The mock delivers messages to the other endpoint's queue. The real LocalPort
+// still sends UDP through the OS. This tests framing and peer lifetime without
+// Steam credentials, relay routing, packet loss or an Unreal game world.
 struct ISteamNetworkingSockets {
     std::deque<SteamNetworkingMessage_t*> inbox;
     std::vector<unsigned> closed;
@@ -103,6 +107,8 @@ int main() {
     client.change({11,{k_ESteamNetworkingConnectionState_Connected,0,{123}}},allowed);
     server.change({11,{k_ESteamNetworkingConnectionState_Connected,9,{77}}},allowed);
     char buf[4096];
+    // Use varying lengths and embedded zero bytes to catch truncation or accidental
+    // string handling. Exercise both directions so an incorrect return port fails too.
     for(int i=0; i<10000; ++i) {
         const std::string bytes(1+(i%1400),static_cast<char>(i));
         assert(player.deliver(bytes.data(),static_cast<int>(bytes.size())));

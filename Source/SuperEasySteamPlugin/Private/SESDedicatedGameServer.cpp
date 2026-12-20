@@ -1,4 +1,3 @@
-// (C) 2026 Are "Thunder" Kristiansen.
 // SPDX-License-Identifier: MIT
 #include "SESDedicatedGameServer.h"
 #include "SuperEasySteamRuntime.h"
@@ -92,6 +91,8 @@ bool FSESDedicatedGameServer::Tick(float DeltaSeconds)
     if (!bInitialized)
     {
         RetrySeconds += DeltaSeconds;
+        // Only retry SDK startup on this interval. Once initialized, run the callbacks
+        // and transport every tick and throttle the slower browser metadata separately.
         if (RetrySeconds >= 3.f)
         {
             RetrySeconds = 0.f;
@@ -161,6 +162,8 @@ bool FSESDedicatedGameServer::InitializeGameServer()
     SteamGameServer()->SetServerName(TCHAR_TO_UTF8(*ServerName));
     SteamGameServer()->SetMaxPlayerCount(MaxPlayers);
     SteamGameServer()->SetPasswordProtected(false);
+    // The browser reads ses_sdr2 to choose SteamID travel instead of a public IP.
+    // Keep the tag and the ModDir normalization in sync with ServerResponded.
     const FString GameTag = FString::Printf(TEXT("ses_%s%s"), *ModDir, bUseRelay ? TEXT(",ses_sdr2") : TEXT(""));
     SteamGameServer()->SetGameTags(TCHAR_TO_UTF8(*GameTag));
     UpdateAdvertisedState();
@@ -177,6 +180,8 @@ bool FSESDedicatedGameServer::InitializeGameServer()
 #endif
 }
 
+// Look up the current world on each refresh. Holding the previous world's
+// GameState over travel could advertise the old map and player count.
 void FSESDedicatedGameServer::UpdateAdvertisedState()
 {
 #if WITH_SUPEREASY_STEAM
@@ -215,6 +220,8 @@ void FSESDedicatedGameServer::OnConnected(SteamServersConnected_t*)
         bLoggedOn = true;
         GameServerSteamId = FString::Printf(TEXT("%llu"),
             static_cast<unsigned long long>(SteamGameServer()->GetSteamID().ConvertToUint64()));
+        // Open the listener before advertising the server. If setup fails, clients
+        // should not discover a server claiming a transport it cannot accept.
         if (bUseRelay && !Relay.Listen(0, MaxPlayers, true))
         {
             SteamGameServer()->SetAdvertiseServerActive(false);

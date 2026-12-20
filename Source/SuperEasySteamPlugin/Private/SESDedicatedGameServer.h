@@ -1,4 +1,3 @@
-// (C) 2026 Are "Thunder" Kristiansen.
 // SPDX-License-Identifier: MIT
 #pragma once
 
@@ -12,13 +11,16 @@ THIRD_PARTY_INCLUDES_END
 #endif
 
 // Runs only inside an actual Unreal dedicated-server process, independent of GameInstance.
-// Steam handles advertising and queries; the game itself uses IpNetDriver UDP.
+// Steam registers the server. The Unreal IP driver receives packets either directly
+// or through the local relay adapter, depending on the selected connection path.
 class FSESDedicatedGameServer
 {
 public:
     void Startup();
     void Shutdown();
     bool IsInitialized() const { return bInitialized; }
+    // Login alone does not guarantee that the relay listener opened. Check RelayStatus
+    // before advertising a SteamID join option in a server administration panel.
     bool IsLoggedOn() const { return bLoggedOn; }
     FString RelayStatus() const { return Relay.Status(); }
     FString GetSteamId() const { return GameServerSteamId; }

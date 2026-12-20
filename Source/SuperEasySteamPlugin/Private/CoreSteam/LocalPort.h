@@ -1,4 +1,4 @@
-// Copyright (C) 2026 Are "Thunder" Kristiansen
+// SPDX-License-Identifier: MIT
 #pragma once
 #include <cstdint>
 #ifdef _WIN32
@@ -10,6 +10,9 @@
 #endif
 
 namespace ses {
+// One nonblocking UDP socket per Steam peer. Only the game and the adapter on this
+// machine use this address. The remote computer sees a Steam connection instead.
+// The embedding application must initialize Winsock before opening sockets on Windows.
 class LocalPort final {
 #ifdef _WIN32
     using Handle = SOCKET;
@@ -43,6 +46,8 @@ public:
         if (fd != invalid) return false;
         fd = ::socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
         if (fd == invalid) return false;
+        // Port zero asks the OS for a free port. Keep this socket open for the entire session
+        // so Unreal sees a consistent source address for the challenge and later game packets.
         auto a = loop(0);
 #ifdef _WIN32
         u_long on = 1;
@@ -60,6 +65,8 @@ public:
     }
     std::uint16_t port() const { return local; }
     void setTarget(std::uint16_t port) { target = port; }
+    // Steam to game. A client has no return address until Unreal sends its first datagram.
+    // Reject a missing target and a self-send, which would feed this socket its own output.
     bool deliver(const void* data, int size) {
         if (!target || target == local || !data || size <= 0 || size > 65507) return false;
         const auto to = loop(target);
@@ -76,6 +83,9 @@ public:
         const int n = static_cast<int>(recvfrom(fd, data, capacity, 0,
             reinterpret_cast<sockaddr*>(&from), &len));
         if (n <= 0 || from.sin_addr.s_addr != htonl(INADDR_LOOPBACK)) return 0;
+        // On the host, the driver supplies the target port. On a client, learn it from the
+        // first local sender and ignore other ports thereafter. If travel replaces the client
+        // socket, the caller must recreate the link. This port check does not authenticate users.
         const auto source = ntohs(from.sin_port);
         if (!source || source == local || (target && target != source)) return 0;
         target = source;

@@ -1,4 +1,3 @@
-// (C) 2026 Are "Thunder" Kristiansen.
 // SPDX-License-Identifier: MIT
 #include "SuperEasySteamPlugin.h"
 
@@ -10,6 +9,8 @@
 
 void FSuperEasySteamPluginModule::StartupModule()
 {
+    // A listen host uses the player's Steam client. Only a dedicated process needs
+    // an independent GameServer login and a ticker for its callbacks.
     if (IsRunningDedicatedServer())
     {
         DedicatedGameServer = new FSESDedicatedGameServer();

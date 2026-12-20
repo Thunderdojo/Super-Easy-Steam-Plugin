@@ -1,4 +1,3 @@
-// (C) 2026 Are "Thunder" Kristiansen.
 // SPDX-License-Identifier: MIT
 #include "SuperEasySteamVoice.h"
 #include "SuperEasySteamSubsystem.h"
@@ -24,6 +23,10 @@ namespace SESVoice
 {
     // Keep this distinct from the game's relay connection.
     constexpr int32 MessageChannel = 1737;
+    // Voice packet layout shared by CaptureAndSend and ReceiveAndPlay, in bytes.
+    // 0..3 magic and version, 4..11 original speaker SteamID, 12..15 sequence,
+    // 16 onward Steam-compressed audio. Integer fields use native Win64 byte order.
+    // Bump the version byte if the layout changes and update both ends together.
     constexpr int32 HeaderBytes = 16;
     constexpr int32 MaxCompressedBytes = 16384;
     constexpr int32 MaxUncompressedBytes = 131072;
@@ -317,6 +320,9 @@ void FSuperEasySteamVoice::UpdateSpeaker(const FString& SteamId, bool bSpeaking)
     }
 }
 
+// Clients send one copy to the lobby owner. The owner forwards encoded bytes to
+// each other listener. Keep the speaker ID intact when forwarding so each client
+// can apply its own mute list and attach audio to the correct character.
 void FSuperEasySteamVoice::SendToLobby(const uint8* Data, int32 DataSize)
 {
 #if WITH_SUPEREASY_STEAM
@@ -441,6 +447,8 @@ void FSuperEasySteamVoice::DecodeAndQueue(const FString& SpeakerId, const uint8*
         Owner->VoiceSoundWaves.Add(SpeakerId, Wave);
         Owner->VoiceAudioComponents.Add(SpeakerId, Component);
     }
+    // Prefer dropping a new chunk to growing playback delay indefinitely. This is a
+    // byte threshold checked before enqueueing. Its duration depends on SampleRate.
     if (Wave->GetAvailableAudioByteCount() < SESVoice::MaxBufferedAudioBytes)
     {
         Wave->QueueAudio(PCM.GetData(), static_cast<int32>(BytesDecoded));
@@ -481,9 +489,14 @@ void FSuperEasySteamVoice::ReceiveAndPlay()
                     uint32 Sequence = 0;
                     FMemory::Memcpy(&Speaker, Raw + 4, sizeof(Speaker));
                     FMemory::Memcpy(&Sequence, Raw + 12, sizeof(Sequence));
+                    // Peer identifies the Steam sender. Speaker comes from the packet. A host
+                    // requires both to match. A client accepts a different speaker only through
+                    // the lobby owner after checking the speaker is a member.
                     const bool bAuthenticated = IsHost() ? Speaker == Peer : CanCommunicateWith(Speaker);
                     const FString SpeakerId = FString::Printf(TEXT("%llu"), static_cast<unsigned long long>(Speaker));
                     const uint32* Previous = LastSequence.Find(SpeakerId);
+                    // Subtract before converting to signed so a small forward step across
+                    // the uint32 wrap still counts as newer. Late audio is discarded.
                     const bool bNewPacket = !Previous || static_cast<int32>(Sequence - *Previous) > 0;
                     if (bAuthenticated && bNewPacket)
                     {
@@ -531,6 +544,8 @@ void FSuperEasySteamVoice::Tick(float DeltaSeconds)
     const double Now = FPlatformTime::Seconds();
     TArray<FString> Quiet;
     TArray<FString> Idle;
+    // A short pause turns off the speaking indicator. A longer pause frees audio
+    // resources. Collect IDs first because cleanup mutates the speaker maps.
     for (const auto& Pair : LastAudioTime)
     {
         if (SpeakingPlayers.Contains(Pair.Key) && Now - Pair.Value > SESVoice::SilenceSeconds) Quiet.Add(Pair.Key);

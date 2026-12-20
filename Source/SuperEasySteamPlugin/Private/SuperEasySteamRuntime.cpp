@@ -1,4 +1,3 @@
-// (C) 2026 Are "Thunder" Kristiansen.
 // SPDX-License-Identifier: MIT
 #include "SuperEasySteamRuntime.h"
 #include "Misc/ConfigCacheIni.h"
@@ -54,6 +53,9 @@ namespace SESRuntime
             return Handle;
         };
 
+// Build.cs picks a single SDK for headers, import library and runtime. Keep the
+// DLL lookup in the same branch. Falling through to the other provider here could
+// load a binary with a different interface version.
 #if SES_ENGINE_STEAMWORKS
         const FString Root = FPaths::Combine(FPaths::EngineDir(), TEXT("Binaries"),
             TEXT("ThirdParty"), TEXT("Steamworks"));
@@ -156,6 +158,7 @@ namespace SESRuntime
         return false;
     }
 
+    // Count the owner even if initialization fails. A later tick retries without acquiring again.
     void Acquire()
     {
         ++References;

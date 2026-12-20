@@ -1,4 +1,3 @@
-// (C) 2026 Are "Thunder" Kristiansen.
 // SPDX-License-Identifier: MIT
 using UnrealBuildTool;
 using System.IO;
@@ -27,6 +26,8 @@ public class SuperEasySteamPlugin : ModuleRules
         string EngineSteam = Path.Combine(EngineDirectory, "Source", "ThirdParty", "Steamworks");
         bool HasEngineSdk = File.Exists(Path.Combine(EngineSteam, "Steamworks.Build.cs"))
             && System.Linq.Enumerable.Any(Directory.EnumerateFiles(EngineSteam, "steam_api.h", SearchOption.AllDirectories));
+        // The Windows loader in SuperEasySteamRuntime.cpp reads this switch. If you move
+        // the staged DLL, update that loader as well as RuntimeDependencies below.
         PrivateDefinitions.Add("SES_ENGINE_STEAMWORKS=" + (HasEngineSdk ? "1" : "0"));
         if (HasEngineSdk)
         {
@@ -65,6 +66,8 @@ public class SuperEasySteamPlugin : ModuleRules
             PublicIncludePaths.Add(Path.Combine(Sdk, "public"));
             PublicAdditionalLibraries.Add(Library);
             if (Target.Platform == UnrealTargetPlatform.Win64)
+                // The runtime resolves the DLL explicitly before its first Steam call. This lets
+                // a missing file produce a startup diagnostic instead of a module load failure.
                 PublicDelayLoadDLLs.Add(RuntimeName);
             string Destination = Target.Platform == UnrealTargetPlatform.Win64
                 ? "$(TargetOutputDir)/SESFallback/" : "$(TargetOutputDir)/";

@@ -1,5 +1,11 @@
-// (C) 2026 Are "Thunder" Kristiansen.
 // SPDX-License-Identifier: MIT
+// Where to start when changing this file
+//   Session menus   CreateSession, FindSessions and JoinSession choose a backend.
+//   Steam lobbies   FSuperEasySteamImpl::Poll finishes the requests and starts the relay.
+//   LAN sessions    FSuperEasySteamOnlineSessionImpl translates Unreal search results.
+//   Startup         Initialize, TickSteam and Deinitialize own the client lifetime.
+//   Voice           The subsystem's voice methods live in SuperEasySteamVoice.cpp.
+//   Dedicated       SESDedicatedGameServer registers hosts. SESDedicatedServerBrowser finds them.
 #include "SuperEasySteamSubsystem.h"
 
 #include "Engine/Engine.h"
@@ -43,6 +49,9 @@ THIRD_PARTY_INCLUDES_END
 
 DEFINE_LOG_CATEGORY_STATIC(LogSuperEasySteam, Log, All);
 
+// Steam lobby metadata is shared with other builds. When changing the wire format,
+// update MakeServerInfo, lobby creation and search together. Change MarkerValue
+// when older clients must no longer discover or join these lobbies.
 namespace SESKeys
 {
     static constexpr const char* Plugin = "ses_plugin";
@@ -184,6 +193,9 @@ enum class ESESLeaderboardFollowup : uint8
     Upload
 };
 
+// Steam returns a handle immediately and the result on a later tick. Keep all inputs
+// needed to finish that particular request here, including any leaderboard follow-up.
+// The initiating controller can disappear during map travel, so it is held weakly.
 struct FSESPendingCall
 {
     SteamAPICall_t Call = k_uAPICallInvalid;
@@ -208,6 +220,9 @@ struct FSESPendingCall
     TArray<int32> Details;
 };
 
+// Client-side Steamworks state for one GameInstance. Poll handles results tied to a
+// specific call handle. The CCallback members handle unsolicited events such as invites.
+// Unreal online sessions have separate state in FSuperEasySteamOnlineSessionImpl below.
 class FSuperEasySteamImpl
 {
 public:
@@ -262,6 +277,8 @@ public:
         }
     }
 
+    // The same two pins have three meanings. Global ranks start at 1, relative offsets
+    // straddle the local player at 0, and a friends query ignores both bounds.
     bool StartDownloadLeaderboard(const FString& LeaderboardName, uint64 Handle,
         ESESLeaderboardRequestType RequestType, int32 RangeStart, int32 RangeEnd)
     {
@@ -313,6 +330,8 @@ public:
         }
 
         const int32* DetailData = Details.Num() > 0 ? Details.GetData() : nullptr;
+        // Keep the upload cap aligned with NativeDetails in the download path. A game
+        // that stores custom columns should keep their order stable across releases.
         const int32 DetailCount = FMath::Min(Details.Num(), 64);
         const SteamAPICall_t Call = SteamUserStats()->UploadLeaderboardScore(
             static_cast<SteamLeaderboard_t>(Handle), ToSteamUploadMethod(UploadMethod), Score, DetailData, DetailCount);
@@ -402,6 +421,9 @@ public:
         return Result;
     }
 
+    // Copy and remove a completed request before broadcasting. RemoveAtSwap can move
+    // another element, and a Blueprint listener can immediately enqueue more work.
+    // Walk backwards so moved entries have already been visited this tick.
     void Poll()
     {
         if (!IsReady())
@@ -428,6 +450,8 @@ public:
                 bool bCallFailed = bFailed;
                 const bool bGot = SteamUtils()->GetAPICallResult(Pending.Call, &Result, sizeof(Result), LobbyCreated_t::k_iCallback, &bCallFailed);
                 const bool bSuccess = bGot && !bCallFailed && Result.m_eResult == k_EResultOK && Result.m_ulSteamIDLobby != 0;
+                // Leaving the menu can cancel our intent while the Steam call still succeeds.
+                // Release the late lobby without replacing a newer host or join operation.
                 if (Pending.Call != Creating)
                 {
                     if (bSuccess) SteamMatchmaking()->LeaveLobby(CSteamID(Result.m_ulSteamIDLobby));
@@ -447,6 +471,8 @@ public:
 
                 const FString ProjectKey = Owner->GetProjectLobbyNamespace();
                 const FString HostId = SteamIdToString(SteamUser()->GetSteamID());
+                // Hosting is useful only when both the local relay listener and the discovery
+                // metadata are ready. Roll back both on failure before notifying the UI.
                 const bool bMetadataOk = Relay.Listen(CurrentLobby, Pending.MaxPlayers, false) &&
                     SteamMatchmaking()->SetLobbyData(LobbyId, SESKeys::Plugin, SESKeys::MarkerValue) &&
                     SteamMatchmaking()->SetLobbyData(LobbyId, SESKeys::Project, TCHAR_TO_UTF8(*ProjectKey)) &&
@@ -556,6 +582,8 @@ public:
                 CurrentLobby = Result.m_ulSteamIDLobby;
                 const CSteamID HostId = SteamMatchmaking()->GetLobbyOwner(LobbyId);
                 bHosting = HostId == SteamUser()->GetSteamID();
+                // This address works only on the joining machine. Pass the lobby ID to friends,
+                // never the temporary port that ClientTravel uses to reach our local relay.
                 const uint16 LocalPort = bHosting ? 0 : Relay.Connect(HostId.ConvertToUint64());
                 if (!LocalPort)
                 {
@@ -572,6 +600,8 @@ public:
                 Owner->OnSessionJoined.Broadcast(true, SteamIdToString(LobbyId), ConnectString, FString());
                 Owner->OnCurrentSessionUpdated.Broadcast(MakeServerInfo(LobbyId));
 
+                // A Blueprint bound to the success event may have left the lobby already.
+                // Recheck ownership of the request before issuing travel on its behalf.
                 if (Pending.bAutoTravel && !bHosting && CurrentLobby == Result.m_ulSteamIDLobby && Relay.Active())
                 {
                     APlayerController* PC = Pending.PlayerController.Get();
@@ -796,6 +826,9 @@ namespace SESOnlineKeys
     static const FName MapName(TEXT("SES_MAP_NAME"));
 }
 
+// Unreal session path for LAN and explicit non-lobby requests. Preserve native
+// results here because a displayed server name or address cannot reconstruct
+// the platform-specific data required by IOnlineSession::JoinSession.
 class FSuperEasySteamOnlineSessionImpl
 {
 public:
@@ -829,6 +862,8 @@ public:
         return OSS ? OSS->GetSessionInterface() : nullptr;
     }
 
+    // These delegates target an ordinary C++ object. Remove them from the session
+    // interface before destroying the object or reusing a completion handler.
     void ClearDelegates()
     {
         IOnlineSessionPtr Sessions = GetSessions();
@@ -950,6 +985,8 @@ public:
             return false;
         }
 
+        // IDs restart at one on each search. Refresh the entire list in the UI. An old
+        // row could otherwise select a different server that reused its numeric key.
         CachedSearchResults.Empty();
         NextSearchResultId = 1;
         ActiveSearch = MakeShared<FOnlineSessionSearch>();
@@ -1178,9 +1215,7 @@ void USuperEasySteamSubsystem::Initialize(FSubsystemCollectionBase& Collection)
     }
 
 #if WITH_SUPEREASY_STEAM
-    // Dedicated servers must not initialize Steam's *client* API or register
-    // user-specific Steam callbacks. This is safe-disable behavior, not a
-    // SteamGameServer implementation. Non-dedicated game paths are unchanged.
+    // The dedicated module owns SteamGameServer and pumps its callbacks separately.
     if (IsRunningDedicatedServer())
     {
         SteamInitError = TEXT("Dedicated process: Steam client lobby/voice APIs are intentionally disabled. Optional SteamGameServer registration is managed by the plugin module (see [SuperEasySteamDedicated]); game transport uses the configured server mode.");
@@ -1234,6 +1269,8 @@ void USuperEasySteamSubsystem::Initialize(FSubsystemCollectionBase& Collection)
     TickSteam(0.0f);
 }
 
+// Release callback listeners, audio and relay sockets while the SDK is still
+// available. The final SESRuntime::Release may shut down the shared client API.
 void USuperEasySteamSubsystem::Deinitialize()
 {
     delete DedicatedBrowser;
@@ -1298,6 +1335,8 @@ bool USuperEasySteamSubsystem::TickSteam(float DeltaSeconds)
         if (!SESRuntime::IsInitialized())
         {
             InitRetrySeconds += DeltaSeconds;
+            // Retry failed client initialization without blocking map startup. This interval
+            // is independent of relay pumping and does not time out a pending Blueprint node.
             if (InitRetrySeconds >= 5.0f)
             {
                 InitRetrySeconds = 0.0f;
@@ -1310,6 +1349,8 @@ bool USuperEasySteamSubsystem::TickSteam(float DeltaSeconds)
         if (SESRuntime::IsInitialized())
         {
             // Required when no Unreal Steam plugin is pumping callbacks for us.
+            // Callbacks may change session membership. Pump the relay afterwards so it
+            // uses the latest connection states, then dispatch completed requests.
             SteamAPI_RunCallbacks();
             if (!Impl->Relay.Tick(GetWorld(), DeltaSeconds))
             {
@@ -1332,6 +1373,8 @@ bool USuperEasySteamSubsystem::TickSteam(float DeltaSeconds)
     return true;
 }
 
+// An invite accepted before launch arrives as +connect_lobby. Running games use
+// OnLobbyJoinRequested. Both routes converge on JoinSteamSession.
 void USuperEasySteamSubsystem::HandleSteamReadyOnce()
 {
 #if WITH_SUPEREASY_STEAM
@@ -1577,6 +1620,8 @@ bool USuperEasySteamSubsystem::FindSessions(APlayerController* PlayerController,
     return OnlineSessionImpl && OnlineSessionImpl->Find(MaxResults, bUseLAN, bUseLobbies);
 }
 
+// Use the backend captured by Find. Re-evaluating login state here could send
+// a cached LAN result down the Steam lobby path after a late Steam login.
 bool USuperEasySteamSubsystem::JoinSession(APlayerController* PlayerController, const FSESSteamServerInfo& SearchResult)
 {
     if (SearchResult.Backend == ESESSessionBackend::SteamDedicatedIP || SearchResult.Backend == ESESSessionBackend::SteamDedicatedRelay)
@@ -1633,6 +1678,8 @@ FString USuperEasySteamSubsystem::GetSteamRelayStatus() const
     return TEXT("Idle");
 }
 
+// The server ID identifies the Steam endpoint. Only the temporary loopback port
+// goes to Unreal. A true result means travel was requested, not that login succeeded.
 bool USuperEasySteamSubsystem::JoinDedicatedSteamRelay(const FString& ServerSteamId, APlayerController* PlayerController)
 {
 #if WITH_SUPEREASY_STEAM
@@ -1753,6 +1800,8 @@ bool USuperEasySteamSubsystem::FindSteamSessions(int32 MaxResults, ESESSteamLobb
 
     MaxResults = FMath::Clamp(MaxResults, 1, 50);
     const FString ProjectKey = GetProjectLobbyNamespace();
+    // Set filters immediately before each request. GameName separates games sharing
+    // an AppID. Distance only affects discovery and cannot select a relay location.
     SteamMatchmaking()->AddRequestLobbyListStringFilter(SESKeys::Plugin, SESKeys::MarkerValue, k_ELobbyComparisonEqual);
     SteamMatchmaking()->AddRequestLobbyListStringFilter(SESKeys::Project, TCHAR_TO_UTF8(*ProjectKey), k_ELobbyComparisonEqual);
     SteamMatchmaking()->AddRequestLobbyListDistanceFilter(ToSteamDistance(Distance));
@@ -1858,6 +1907,8 @@ void USuperEasySteamSubsystem::LeaveSteamSession()
         Impl->Relay.Reset();
         Impl->DedicatedId.Reset();
         Impl->CurrentLobby = 0;
+        // Invalidate pending intentions as well as active membership. Poll still needs
+        // to consume late results and release any lobby Steam created after cancellation.
         Impl->Creating = k_uAPICallInvalid;
         Impl->JoiningLobby = 0;
         Impl->bHosting = false;
@@ -2432,6 +2483,8 @@ bool USuperEasySteamSubsystem::StoreSteamStats()
 #endif
 }
 
+// Map travel replaces world-owned voice objects. Keep the session alive and
+// publish the new display name without leaking the editor's PIE prefix.
 void USuperEasySteamSubsystem::HandlePostLoadMap(UWorld* LoadedWorld)
 {
     if (Voice)
@@ -2500,6 +2553,9 @@ FString USuperEasySteamSubsystem::GetProjectLobbyNamespace() const
     return ProjectName.IsEmpty() ? TEXT("SuperEasySteam") : ProjectName;
 }
 
+// Common path for avatars and achievement art. Steam supplies RGBA bytes. Keep
+// the texture format and byte order in sync and retain the resulting UObject in
+// a reflected cache for as long as widgets can request it.
 UTexture2D* USuperEasySteamSubsystem::BuildSteamImageTexture(int32 ImageHandle)
 {
 #if WITH_SUPEREASY_STEAM
@@ -2612,6 +2668,8 @@ void USuperEasySteamSubsystem::NativeHandleAvatarLoaded(const FString& SteamId)
 
     const uint64 RawId = FCString::Strtoui64(*SteamId, nullptr, 10);
     TSet<ESESSteamAvatarSize> Sizes;
+    // Remove the pending set before notifying widgets. A listener can request another
+    // size immediately and must get a fresh entry rather than modifying this iteration.
     if (!Impl->PendingAvatarRequests.RemoveAndCopyValue(RawId, Sizes))
     {
         Sizes.Add(ESESSteamAvatarSize::Small);

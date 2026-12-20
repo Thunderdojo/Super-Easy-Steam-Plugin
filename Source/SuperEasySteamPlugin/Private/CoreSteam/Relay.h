@@ -1,4 +1,4 @@
-// Copyright (C) 2026 Are "Thunder" Kristiansen
+// SPDX-License-Identifier: MIT
 #pragma once
 #include "LocalPort.h"
 #include <unordered_map>
@@ -27,12 +27,18 @@ class Relay final {
     HSteamNetPollGroup group = 0;
     std::uint16_t gamePort = 0;
     std::size_t limit = 0;
+    // Both ends must agree on this Steam service number. It is independent of the Unreal
+    // game port, the server browser query port and the local UDP ports allocated per peer.
     static constexpr int virtualPort = 1738;
     static SteamNetworkingConfigValue_t relayOption() {
         SteamNetworkingConfigValue_t opt{};
+        // Apply the same no-ICE policy when listening and dialing. Changing just one end
+        // can make peers disagree about which network paths are available.
         opt.SetInt32(k_ESteamNetworkingConfig_P2P_Transport_ICE_Enable, 0);
         return opt;
     }
+    // Starting a new session tears down the previous one. A poll group lets one receive
+    // call fetch traffic for many clients while retaining each message's connection ID.
     bool begin(ISteamNetworkingSockets* sockets) {
         stop();
         sent = received = dropped = 0;
@@ -41,6 +47,8 @@ class Relay final {
         if (api) group = api->CreatePollGroup();
         return group != 0;
     }
+    // Reserve a local endpoint before accepting a remote peer. Outgoing connections join
+    // the poll group here. Incoming ones join in change() after Steam accepts them.
     bool add(HSteamNetConnection h, std::uint64_t id) {
         if (!h || !id || peers.size() >= limit || peers.count(h)) return false;
         for (const auto& p : peers) if (p.second.id == id) return false;
@@ -64,6 +72,8 @@ public:
     bool hosting() const { return listener != 0; }
     bool active() const { return hosting() || !peers.empty(); }
     std::size_t count() const { return peers.size(); }
+    // Call before shutting down Steamworks. The API pointer is borrowed and must remain
+    // valid while we close the peers, their listener and finally the poll group.
     void stop() {
         while (!peers.empty()) closePeer(peers.begin()->first);
         if (listener) api->CloseListenSocket(listener);
@@ -80,6 +90,8 @@ public:
         if (!listener) stop();
         return hosting();
     }
+    // Return the loopback port for ClientTravel. Steam connects asynchronously. Keep
+    // Unreal's first datagrams in the socket queue until the Connected callback arrives.
     std::uint16_t join(ISteamNetworkingSockets* sockets, std::uint64_t id) {
         if (!id || !begin(sockets)) return 0;
         limit = 1;
@@ -93,6 +105,8 @@ public:
         return 0;
     }
     template<class Allow>
+    // Steam delivers callbacks for other sockets too. Accept only new connections on
+    // our listener and apply the caller's admission policy before allocating a peer.
     void change(const SteamNetConnectionStatusChangedCallback_t& e, Allow allowed) {
         if (!api) return;
         const auto h = e.m_hConn;
@@ -112,6 +126,7 @@ public:
         if (state == k_ESteamNetworkingConnectionState_ClosedByPeer ||
             state == k_ESteamNetworkingConnectionState_ProblemDetectedLocally) {
             closePeer(h);
+            // A host keeps serving the remaining players. A client has lost its only server.
             failed = !listener;
         }
     }
@@ -122,6 +137,8 @@ public:
             if (!allowed(p->second.id)) closePeer(p->first);
         }
     }
+    // Run once per game tick. A zero server port pauses delivery while the world has
+    // no listen driver. The client learns its own return port inside LocalPort::read.
     void pump(std::uint16_t serverPort) {
         if (!active()) return;
         if (listener && gamePort != serverPort) {
@@ -130,6 +147,8 @@ public:
         }
         const auto now = Clock::now();
         SteamNetworkingMessage_t* batch[32];
+        // Bound work per tick to 64 batches of 32. Release every message, even if the
+        // peer disappeared between queuing the message and dispatching its callback.
         for (int pass = 0; pass < 64; ++pass) {
             const int n = api->ReceiveMessagesOnPollGroup(group, batch, 32);
             for (int i = 0; i < n; ++i) {
@@ -144,6 +163,8 @@ public:
         }
         char bytes[65536];
         for (auto it = peers.begin(); it != peers.end();) {
+            // Increment before erasing a timed-out peer. The timeout measures time since
+            // the local game sent a packet, so incoming traffic alone cannot retain a slot.
             auto& entry = *it++;
             auto& peer = entry.second;
             if (now - peer.last > std::chrono::seconds(120)) {
@@ -156,6 +177,9 @@ public:
                 const int n = peer.udp.read(bytes, sizeof(bytes));
                 if (n <= 0) break;
                 peer.last = now;
+                // One UDP datagram becomes one Steam message. Unreal handles reliable RPCs
+                // and packet loss. Making this stream reliable could delay later movement
+                // updates behind an older packet awaiting retransmission.
                 if (api->SendMessageToConnection(entry.first, bytes, static_cast<std::uint32_t>(n),
                     k_nSteamNetworkingSend_UnreliableNoNagle, nullptr) == k_EResultOK) ++sent;
                 else ++dropped;

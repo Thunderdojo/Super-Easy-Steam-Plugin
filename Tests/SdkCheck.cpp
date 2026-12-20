@@ -1,6 +1,10 @@
+// SPDX-License-Identifier: MIT
 // Compile and link check only. Do not invoke the function.
 #include "../Source/SuperEasySteamPlugin/Private/CoreSteam/Relay.h"
 #include "../Source/SuperEasySteamPlugin/Private/CoreSteam/Server.h"
+// Instantiate both callback registries against Valve's real headers. Compile and
+// link this translation unit when changing SDK versions. The test deliberately
+// has no main function and does not launch Steam or log on to a server.
 struct CallbackCheck {
     void status(SteamNetConnectionStatusChangedCallback_t*) {}
     CCallback<CallbackCheck, SteamNetConnectionStatusChangedCallback_t, true> server{this, &CallbackCheck::status};

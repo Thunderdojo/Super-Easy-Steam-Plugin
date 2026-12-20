@@ -1,4 +1,3 @@
-// (C) 2026 Are "Thunder" Kristiansen.
 // SPDX-License-Identifier: MIT
 #pragma once
 
@@ -10,6 +9,8 @@
 class APlayerController;
 class USuperEasySteamSubsystem;
 
+// Each async node wraps one request. Update both the factory signature and its
+// CPP_Default metadata when changing a Blueprint pin default.
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FSESCreateSessionAsyncDelegate);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FSESFindSessionsAsyncDelegate, const TArray<FSESSteamServerInfo>&, Results);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FSESJoinSessionAsyncDelegate);
@@ -119,7 +120,7 @@ private:
     void HandleFound(bool bSuccess, const TArray<FSESSteamServerInfo>& Servers, const FString& Error);
 };
 
-/** Join Session style node. Search Result comes directly from Find Steam Sessions. */
+/** Pass a result from the latest search. Success reports the session join before gameplay login is confirmed. */
 UCLASS()
 class SUPEREASYSTEAMPLUGIN_API USESJoinSteamSessionProxy : public UBlueprintAsyncActionBase
 {

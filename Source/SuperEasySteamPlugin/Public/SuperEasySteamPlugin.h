@@ -1,4 +1,3 @@
-// (C) 2026 Are "Thunder" Kristiansen.
 // SPDX-License-Identifier: MIT
 #pragma once
 
@@ -6,6 +5,8 @@
 
 class FSESDedicatedGameServer;
 
+// Dedicated server registration lives for the process, across map changes.
+// Client session state belongs to USuperEasySteamSubsystem instead.
 class FSuperEasySteamPluginModule final : public IModuleInterface
 {
 public:

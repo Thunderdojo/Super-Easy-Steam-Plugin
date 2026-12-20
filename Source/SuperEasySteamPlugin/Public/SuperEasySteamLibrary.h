@@ -1,4 +1,3 @@
-// (C) 2026 Are "Thunder" Kristiansen.
 // SPDX-License-Identifier: MIT
 #pragma once
 
@@ -14,6 +13,7 @@ class SUPEREASYSTEAMPLUGIN_API USuperEasySteamLibrary : public UBlueprintFunctio
     GENERATED_BODY()
 
 public:
+    /** Returns the subsystem for this world. It can be null outside a running game. Use Is Steam Logged On to check connectivity. */
     UFUNCTION(BlueprintPure, Category="Super Easy Steam", meta=(WorldContext="WorldContextObject", DisplayName="Get Super Easy Steam"))
     static USuperEasySteamSubsystem* GetSuperEasySteam(const UObject* WorldContextObject);
 };
