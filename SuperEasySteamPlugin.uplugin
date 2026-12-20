@@ -45,7 +45,7 @@
       "Enabled": false
     }
   ],
-  "EngineVersion": "5.7.0",
+  "EngineVersion": "5.8.0",
   "SupportedTargetPlatforms": [
     "Win64"
   ]

@@ -1,4 +1,4 @@
-# Super Easy Steam Plugin — Quick Start (UE5.7 / Win64)
+# Super Easy Steam Plugin — Quick Start (UE5.8 / Win64)
 
 ## 1. Configure
 Place the plugin under the project's `Plugins` folder and set `SteamAppId`, `GameName` and keep the default Unreal IpNetDriver in `Config/DefaultEngine.ini` (see the included example). Disable built-in Steam-specific Unreal plugins. The test-only `PluginBuildTest57` project does not need a Steam AppID; game projects do.

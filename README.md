@@ -4,17 +4,17 @@
 
 Build Steam multiplayer menus in Unreal Engine with Blueprint nodes for hosting, finding and joining games. Use the same nodes for local LAN sessions while developing, even when Steam is offline.
 
-**Unreal Engine 5.7 · Windows 64-bit · C++ plugin with Blueprint support**
+**Unreal Engine 5.8 · Windows 64-bit · C++ plugin with Blueprint support**
 
 > **Development preview · v0.2.0-rc2**  
-> Source available for testing. Build the plugin locally for your Unreal Engine installation.
+> This branch targets UE 5.8. Compilation and gameplay on this version are still unverified.
 
 ## Install from source
 
 Close Unreal Editor. From the root of your C++ project, run
 
 ```sh
-git clone https://github.com/Thunderdojo/Super-Easy-Steam-Plugin.git Plugins/SuperEasySteamPlugin
+git clone --branch 5.8-Branch --single-branch https://github.com/Thunderdojo/Super-Easy-Steam-Plugin.git Plugins/SuperEasySteamPlugin
 ```
 
 If you downloaded a ZIP, rename the extracted folder to `SuperEasySteamPlugin`. The descriptor should be at `Plugins/SuperEasySteamPlugin/SuperEasySteamPlugin.uplugin`.
@@ -72,7 +72,7 @@ For dedicated servers, joining by SteamID skips the public server browser. Brows
 
 ## Build requirements
 
-- Unreal Engine 5.7 and a Win64 C++ build toolchain.
+- Unreal Engine 5.8 and a Win64 C++ build toolchain.
 - Unreal’s bundled Steamworks SDK takes priority. A separate local SDK is optional if the engine module or headers are missing.
 - Enable `OnlineSubsystem`, `OnlineSubsystemUtils` and `OnlineSubsystemNull`. Disable `OnlineSubsystemSteam`, `SteamSockets` and `SteamShared` for this configuration.
 

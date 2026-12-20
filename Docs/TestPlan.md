@@ -1,6 +1,9 @@
-# 0.2.0-rc2 verification
+# 0.2.0-rc2 verification for UE 5.8
 
 ## Win64 project check
+
+- [ ] Compile the Editor target with UE 5.8 and confirm the SDK selection in the build log.
+- [ ] Start the game and verify Steam initialization in UE 5.8.
 
 RC2 compiled in a UE 5.7 project and passed an initial Steam startup check. The full packaging and multiplayer checks below remain open.
 
