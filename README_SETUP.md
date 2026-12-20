@@ -1,11 +1,11 @@
 # Super Easy Steam Plugin 0.2.0-rc2
 
-Win64 source candidate for Unreal Engine 5.7. One plugin contains Steam sessions, friends, invites, achievements, stats, leaderboards, DLC, optional lobby voice, LAN sessions, the new gameplay relay and experimental dedicated server integration.
+Win64 source candidate for Unreal Engine 5.9. One plugin contains Steam sessions, friends, invites, achievements, stats, leaderboards, DLC, optional lobby voice, LAN sessions, the new gameplay relay and experimental dedicated server integration.
 
 ## Install or upgrade
 
 1. Close the editor. Move any previous plugin folder outside the project and engine plugin paths. Extract this complete SuperEasySteamPlugin folder under your project's Plugins directory. Merging into an older copy leaves obsolete source and binaries behind.
-2. Use a C++ project with the UE 5.7 Win64 build toolchain. The default build uses the engine's Steamworks module. Unreal takes priority even when a separate SDK is present. Only if the engine module rules or Steamworks headers are missing will the build try ThirdParty/Steamworks/sdk inside the plugin. The Win64 fallback DLL is staged under SESFallback. Check the SES Steamworks SDK build message and Loaded Steamworks runtime startup message. If the selected engine SDK is incomplete, repair the engine installation and rebuild. The loader cannot switch providers after compilation.
+2. Use a C++ project with the UE 5.9 Win64 build toolchain. The default build uses the engine's Steamworks module. Unreal takes priority even when a separate SDK is present. Only if the engine module rules or Steamworks headers are missing will the build try ThirdParty/Steamworks/sdk inside the plugin. The Win64 fallback DLL is staged under SESFallback. Check the SES Steamworks SDK build message and Loaded Steamworks runtime startup message. If the selected engine SDK is incomplete, repair the engine installation and rebuild. The loader cannot switch providers after compilation.
 3. From PowerShell in the plugin directory, run the following command after replacing the example path and name. It edits the project descriptor and DefaultEngine.ini and creates timestamped backups.
 
     .\Setup-SuperEasySteam.ps1 -Project 'D:\Games\MyGame\MyGame.uproject' -GameName 'MyGame' -AppId 480
@@ -13,7 +13,7 @@ Win64 source candidate for Unreal Engine 5.7. One plugin contains Steam sessions
 4. For manual setup, use Config/Steam480_Example.ini. Keep OnlineSubsystem, OnlineSubsystemUtils and OnlineSubsystemNull enabled. Disable OnlineSubsystemSteam, SteamSockets and SteamShared. Remove the old plugin driver section and restore Unreal's /Script/OnlineSubsystemUtils.IpNetDriver for GameNetDriver and any existing PendingNetDriver override. Custom driver configurations need manual review.
 5. Regenerate project files and build the Editor target. For a separate plugin package check, run the command below. The script creates a fresh output folder under the Windows temporary directory and records Build.log.
 
-    .\Build-Win64.ps1 -EngineRoot 'C:\Program Files\Epic Games\UE_5.7'
+    .\Build-Win64.ps1 -EngineRoot 'C:\Program Files\Epic Games\UE_5.9'
 
 6. Start Steam with separate accounts on two computers. Use the same game build, GameName and AppID. AppID 480 is for development. Use your own AppID and configured Steamworks data before release. Follow Docs/QuickStart.md and Docs/TestPlan.md.
 
@@ -27,7 +27,7 @@ Keep the firewall enabled. Steam needs outbound connectivity. Corporate filters 
 
 ## Candidate status
 
-The SDK and Spacewar sources are excluded. The C++ transport has a Linux loopback test and a separate Steamworks 1.60 compile/link check. RC2 compiled in a UE 5.7 Win64 project and passed an initial Steam startup check. Full packaging, live relay connections, replication and performance still need verification. See the [test plan](Docs/TestPlan.md).
+The SDK and Spacewar sources are excluded. The C++ transport has a Linux loopback test and a separate Steamworks 1.60 compile/link check. This UE 5.9 branch has not yet been compiled. RC2 compiled in a UE 5.7 Win64 project and passed an initial Steam startup check. Full packaging, live relay connections, replication and performance still need verification. See the [test plan](Docs/TestPlan.md).
 
 ## Source control
 
