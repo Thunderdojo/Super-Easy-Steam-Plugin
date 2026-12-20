@@ -84,4 +84,3 @@ The original plugin code and documentation are available under the [MIT License]
 
 ---
 
-Created by **Are “Thunder” Kristiansen**.
