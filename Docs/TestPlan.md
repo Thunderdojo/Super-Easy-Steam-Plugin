@@ -5,8 +5,6 @@
 - [ ] Compile the Editor target with UE 5.8 and confirm the SDK selection in the build log.
 - [ ] Start the game and verify Steam initialization in UE 5.8.
 
-RC2 compiled in a UE 5.7 project and passed an initial Steam startup check. The full packaging and multiplayer checks below remain open.
-
 ## Performed on Linux
 
 - Compiled and linked Tests/SdkCheck.cpp against Steamworks 1.60 headers and the Linux x64 Steam API library. This checks the C++ relay, client and server callback types, and game server initialization signature. No Valve login or game traffic is executed.
