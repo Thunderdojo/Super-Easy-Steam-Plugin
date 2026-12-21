@@ -235,6 +235,7 @@ public:
         , UserStatsReceivedCallback(this, &FSuperEasySteamImpl::OnUserStatsReceived)
         , UserAchievementStoredCallback(this, &FSuperEasySteamImpl::OnUserAchievementStored)
         , UserStatsStoredCallback(this, &FSuperEasySteamImpl::OnUserStatsStored)
+        , OverlayActivatedCallback(this, &FSuperEasySteamImpl::OnOverlayActivated)
         , DLCInstalledCallback(this, &FSuperEasySteamImpl::OnDLCInstalled)
     {
     }
@@ -261,6 +262,7 @@ public:
     CCallback<FSuperEasySteamImpl, UserStatsReceived_t> UserStatsReceivedCallback;
     CCallback<FSuperEasySteamImpl, UserAchievementStored_t> UserAchievementStoredCallback;
     CCallback<FSuperEasySteamImpl, UserStatsStored_t> UserStatsStoredCallback;
+    CCallback<FSuperEasySteamImpl, GameOverlayActivated_t> OverlayActivatedCallback;
     CCallback<FSuperEasySteamImpl, DlcInstalled_t> DLCInstalledCallback;
 
     bool IsReady() const
@@ -801,6 +803,14 @@ public:
         }
         const bool bSuccess = Callback->m_eResult == k_EResultOK;
         Owner->NativeHandleStatsStored(bSuccess, bSuccess ? FString() : ResultToText(Callback->m_eResult));
+    }
+
+    void OnOverlayActivated(GameOverlayActivated_t* Callback)
+    {
+        if (!Owner || !Callback) return;
+        const bool bActive = Callback->m_bActive != 0;
+        UE_LOG(LogSuperEasySteam, Log, TEXT("Steam overlay active=%d"), int32(bActive));
+        Owner->OnSteamOverlayChanged.Broadcast(bActive);
     }
 
     void OnDLCInstalled(DlcInstalled_t* Callback)
@@ -1352,6 +1362,15 @@ bool USuperEasySteamSubsystem::TickSteam(float DeltaSeconds)
             // Callbacks may change session membership. Pump the relay afterwards so it
             // uses the latest connection states, then dispatch completed requests.
             SteamAPI_RunCallbacks();
+            if (!bOverlayProbeFinished)
+            {
+                OverlayProbeSeconds += DeltaSeconds;
+                if (OverlayProbeSeconds >= 10.f)
+                {
+                    bOverlayProbeFinished = true;
+                    UE_LOG(LogSuperEasySteam, Log, TEXT("Steam overlay enabled=%d (10s check)"), int32(IsSteamOverlayEnabled()));
+                }
+            }
             if (!Impl->Relay.Tick(GetWorld(), DeltaSeconds))
             {
                 UE_LOG(LogSuperEasySteam, Warning, TEXT("Relay disconnected. Ending Steam session."));
@@ -1402,6 +1421,27 @@ void USuperEasySteamSubsystem::HandleSteamReadyOnce()
         }
     }
 #endif
+}
+
+bool USuperEasySteamSubsystem::IsSteamOverlayEnabled() const
+{
+#if WITH_SUPEREASY_STEAM
+    return IsSteamAvailable() && SteamUtils() && SteamUtils()->IsOverlayEnabled();
+#else
+    return false;
+#endif
+}
+
+bool USuperEasySteamSubsystem::OpenSteamOverlay()
+{
+#if WITH_SUPEREASY_STEAM
+    if (IsSteamOverlayEnabled() && SteamFriends())
+    {
+        SteamFriends()->ActivateGameOverlay("friends");
+        return true;
+    }
+#endif
+    return false;
 }
 
 bool USuperEasySteamSubsystem::IsSteamAvailable() const

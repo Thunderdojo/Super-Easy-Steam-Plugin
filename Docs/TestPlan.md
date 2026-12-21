@@ -1,8 +1,10 @@
-# 0.2.0-rc2 verification
+# 0.2.0-rc3 verification
 
 ## Win64 project check
 
-RC2 compiled in a UE 5.7 project and passed an initial Steam startup check. The full packaging and multiplayer checks below remain open.
+RC3 was built and tested in UE 5.7 on Windows. Standalone Game displayed the Steam notification, Shift+Tab opened the overlay, and a hosted session appeared in the server browser. The full packaging and multiplayer checks below remain open.
+
+- [ ] Follow the [overlay test](Overlay.md) and verify the Blueprint availability query, Friends panel request and both visibility callbacks.
 
 ## Performed on Linux
 

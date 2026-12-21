@@ -7,12 +7,12 @@
 #include "HAL/FileManager.h"
 #include "Misc/Paths.h"
 
-#if WITH_SUPEREASY_STEAM
+#if WITH_SES_BOOTSTRAP
 THIRD_PARTY_INCLUDES_START
 #include "steam/steam_api.h"
 THIRD_PARTY_INCLUDES_END
 #endif
-#if WITH_SUPEREASY_STEAM
+#if WITH_SES_BOOTSTRAP
 DEFINE_LOG_CATEGORY_STATIC(LogSuperEasySteamRuntime, Log, All);
 
 namespace SESRuntime
@@ -179,7 +179,7 @@ namespace SESRuntime
     }
 }
 #endif
-#if !WITH_SUPEREASY_STEAM
+#if !WITH_SES_BOOTSTRAP
 namespace SESRuntime
 {
     bool IsInitialized() { return false; }

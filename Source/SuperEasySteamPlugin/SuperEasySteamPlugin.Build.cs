@@ -11,7 +11,7 @@ public class SuperEasySteamPlugin : ModuleRules
         PrivateDependencyModuleNames.Add("Sockets");
         if (Target.Platform == UnrealTargetPlatform.Win64) PublicSystemLibraries.Add("ws2_32.lib");
 
-        PublicDependencyModuleNames.AddRange(new string[] { "Core", "CoreUObject", "Engine" });
+        PublicDependencyModuleNames.AddRange(new string[] { "Core", "CoreUObject", "Engine", "SuperEasySteamBootstrap" });
         // The Unreal session interface is used only for optional LAN/Null sessions,
         // never to initialize Steam or to provide online Steam features.
         PrivateDependencyModuleNames.AddRange(new string[] { "OnlineSubsystem", "OnlineSubsystemUtils" });

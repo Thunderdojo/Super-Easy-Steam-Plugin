@@ -1,4 +1,6 @@
-# Super Easy Steam Plugin 0.2.0-rc2
+# Super Easy Steam Plugin 0.2.0-rc3
+
+**Upgrading from RC2?** Follow the [overlay upgrade steps](Docs/Overlay.md) before rebuilding. The Steam runtime has moved into a separate module.
 
 Win64 source candidate for Unreal Engine 5.7. One plugin contains Steam sessions, friends, invites, achievements, stats, leaderboards, DLC, optional lobby voice, LAN sessions, the new gameplay relay and experimental dedicated server integration.
 
@@ -27,7 +29,7 @@ Keep the firewall enabled. Steam needs outbound connectivity. Corporate filters 
 
 ## Candidate status
 
-The SDK and Spacewar sources are excluded. The C++ transport has a Linux loopback test and a separate Steamworks 1.60 compile/link check. RC2 compiled in a UE 5.7 Win64 project and passed an initial Steam startup check. Full packaging, live relay connections, replication and performance still need verification. See the [test plan](Docs/TestPlan.md).
+The SDK and Spacewar sources are excluded. The C++ transport has a Linux loopback test and a separate Steamworks 1.60 compile/link check. RC3 was built and tested in UE 5.7 on Windows. Standalone Game displayed the Steam notification, Shift+Tab opened the overlay, and a hosted session appeared in the server browser. Full packaging, live relay connections, replication and performance still need verification. See the [test plan](Docs/TestPlan.md).
 
 ## Source control
 

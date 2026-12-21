@@ -7,12 +7,12 @@
 namespace SESRuntime
 {
     // Reports client API ownership only. Check login and relay availability separately.
-    SUPEREASYSTEAMPLUGIN_API bool IsInitialized();
-    SUPEREASYSTEAMPLUGIN_API bool TryInitialize();
+    SUPEREASYSTEAMBOOTSTRAP_API bool IsInitialized();
+    SUPEREASYSTEAMBOOTSTRAP_API bool TryInitialize();
     // Pair every Acquire with Release, including failed startups. For retries use
     // TryInitialize directly so the reference count stays balanced.
-    SUPEREASYSTEAMPLUGIN_API void Acquire();
-    SUPEREASYSTEAMPLUGIN_API void Release();
+    SUPEREASYSTEAMBOOTSTRAP_API void Acquire();
+    SUPEREASYSTEAMBOOTSTRAP_API void Release();
     // GameServer API is independent of SteamAPI_Init; shared DLL loader only.
-    SUPEREASYSTEAMPLUGIN_API bool EnsureApiLibraryLoaded();
+    SUPEREASYSTEAMBOOTSTRAP_API bool EnsureApiLibraryLoaded();
 }

@@ -1,7 +1,7 @@
 {
   "FileVersion": 3,
-  "Version": 30,
-  "VersionName": "0.2.0-rc2",
+  "Version": 31,
+  "VersionName": "0.2.0-rc3",
   "FriendlyName": "Super Easy Steam Plugin",
   "Description": "Steam lobbies, SDR gameplay relay, optional dedicated server registration and IP, friends, achievements, leaderboards, DLC and voice for Win64.",
   "Category": "Online",
@@ -10,6 +10,14 @@
   "IsBetaVersion": true,
   "Installed": false,
   "Modules": [
+    {
+      "Name": "SuperEasySteamBootstrap",
+      "Type": "Runtime",
+      "LoadingPhase": "PostConfigInit",
+      "PlatformAllowList": [
+        "Win64"
+      ]
+    },
     {
       "Name": "SuperEasySteamPlugin",
       "Type": "Runtime",

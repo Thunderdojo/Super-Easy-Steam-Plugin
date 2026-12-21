@@ -6,8 +6,10 @@ Build Steam multiplayer menus in Unreal Engine with Blueprint nodes for hosting,
 
 **Unreal Engine 5.7 · Windows 64-bit · C++ plugin with Blueprint support**
 
-> **Development preview · v0.2.0-rc2**  
+> **Development preview · v0.2.0-rc3**  
 > Source available for testing. Build the plugin locally for your Unreal Engine installation.
+
+RC3 starts Steam during `PostConfigInit` so the overlay can attach before graphics startup. [Overlay setup and Blueprint nodes](Docs/Overlay.md)
 
 ## Install from source
 
@@ -25,11 +27,11 @@ Follow the [setup and upgrade guide](README_SETUP.md) to configure the AppID, ga
 
 ## What’s working so far
 
-RC2 has compiled in an Unreal Engine 5.7 project on Windows, and Steam initialization has been checked in-game. The transport core passed 10,000 local UDP round trips using a simulated Steam connection. It also compiled and linked against Steamworks SDK 1.60 on Linux.
+RC3 was built and tested in UE 5.7 on Windows. Standalone Game displayed the Steam notification, Shift+Tab opened the overlay, and a hosted session appeared in the server browser. The transport core passed 10,000 local UDP round trips using a simulated Steam connection. It also compiled and linked against Steamworks SDK 1.60 on Linux.
 
 **Still to verify** — live Steam Relay connections between separate networks, Unreal replication and travel over the relay, dedicated server joins, and voice chat between players.
 
-## Features in RC2
+## Features in RC3
 
 | Area | What you can do |
 | --- | --- |
