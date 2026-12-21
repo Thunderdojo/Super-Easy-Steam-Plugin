@@ -27,3 +27,7 @@ After joining a Steam lobby, use `Enable Steam Voice(true)`, `Set Steam Voice Mo
 ## Dedicated servers
 
 See [DedicatedServers.md](DedicatedServers.md) for SteamID join, discovery and optional direct IP.
+
+## Steam overlay
+
+See the [Standalone test and Blueprint guide](Overlay.md) for availability, the Friends panel and visibility callbacks.

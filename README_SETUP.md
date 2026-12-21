@@ -1,4 +1,6 @@
-# Super Easy Steam Plugin 0.2.0-rc2
+# Super Easy Steam Plugin 0.2.0-rc3
+
+**Upgrading from RC2?** Follow the [overlay upgrade steps](Docs/Overlay.md) before rebuilding. The Steam runtime has moved into a separate module.
 
 Win64 source candidate for Unreal Engine 5.8. One plugin contains Steam sessions, friends, invites, achievements, stats, leaderboards, DLC, optional lobby voice, LAN sessions, the new gameplay relay and experimental dedicated server integration.
 

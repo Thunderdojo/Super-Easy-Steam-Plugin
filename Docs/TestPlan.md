@@ -1,9 +1,11 @@
-# 0.2.0-rc2 verification for UE 5.8
+# 0.2.0-rc3 verification for UE 5.8
 
 ## Win64 project check
 
 - [ ] Compile the Editor target with UE 5.8 and confirm the SDK selection in the build log.
 - [ ] Start the game and verify Steam initialization in UE 5.8.
+
+- [ ] Follow the [overlay test](Overlay.md) and verify the Blueprint availability query, Friends panel request and both visibility callbacks.
 
 ## Performed on Linux
 
