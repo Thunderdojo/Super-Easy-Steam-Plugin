@@ -18,6 +18,7 @@ class USoundWaveProcedural;
 class UWorld;
 class APlayerController;
 
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FSESOnSteamOverlayChanged, bool, bActive);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FSESOnSteamReady);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FSESOnSessionHosted, bool, bSuccess, const FString&, LobbyId, const FString&, Error);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FSESOnSessionsFound, bool, bSuccess, const TArray<FSESSteamServerInfo>&, Servers, const FString&, Error);
@@ -73,6 +74,18 @@ public:
     /** Returns the latest client startup diagnostic. Use relay status separately to diagnose an active connection. */
     UFUNCTION(BlueprintPure, Category="Super Easy Steam|Steam")
     FString GetSteamInitializationError() const;
+
+    /** True once Steam reports the overlay is available, even when it is closed. */
+    UFUNCTION(BlueprintPure, Category="Super Easy Steam|Overlay")
+    bool IsSteamOverlayEnabled() const;
+
+    /** Requests the Steam friends panel. True means the request was issued. */
+    UFUNCTION(BlueprintCallable, Category="Super Easy Steam|Overlay")
+    bool OpenSteamOverlay();
+
+    /** Raised on opening and closing the overlay, including the Steam shortcut. */
+    UPROPERTY(BlueprintAssignable, Category="Super Easy Steam|Overlay")
+    FSESOnSteamOverlayChanged OnSteamOverlayChanged;
 
     /** GameName is a matchmaking namespace and works with Steam AppID 480 or real AppIDs. */
     UFUNCTION(BlueprintPure, Category="Super Easy Steam|Sessions")
@@ -436,6 +449,9 @@ private:
     UPROPERTY(Transient)
     TMap<FString, UAudioComponent*> VoiceAudioComponents;
     FSuperEasySteamOnlineSessionImpl* OnlineSessionImpl = nullptr;
+    // Bounded startup diagnostic. Never block sessions on overlay availability.
+    float OverlayProbeSeconds = 0.f;
+    bool bOverlayProbeFinished = false;
     bool bSteamReadyHandled = false;
 #if ENGINE_MAJOR_VERSION >= 5
     FTSTicker::FDelegateHandle CoreTickerHandle;

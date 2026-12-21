@@ -6,8 +6,10 @@ Build Steam multiplayer menus in Unreal Engine with Blueprint nodes for hosting,
 
 **Unreal Engine 5.9 · Windows 64-bit · C++ plugin with Blueprint support**
 
-> **Development preview · v0.2.0-rc2**  
+> **Development preview · v0.2.0-rc3**  
 > This branch targets UE 5.9. Compilation and gameplay on this version are still unverified.
+
+RC3 starts Steam during `PostConfigInit` so the overlay can attach before graphics startup. [Overlay setup and Blueprint nodes](Docs/Overlay.md)
 
 ## Install from source
 
@@ -29,7 +31,7 @@ The Win64 build and Steam startup checks for UE 5.9 are pending. The transport c
 
 **Still to verify** — live Steam Relay connections between separate networks, Unreal replication and travel over the relay, dedicated server joins, and voice chat between players.
 
-## Features in RC2
+## Features in RC3
 
 | Area | What you can do |
 | --- | --- |
